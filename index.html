@@ -355,9 +355,10 @@ svg text{font-family:var(--f-mono);fill:var(--muted);font-size:11px}
           </div></div>
         <div class="field"><span class="label">Games deduzidos</span><div class="inferred" id="inferred">Escolha play/draw, G1 e placar.</div></div>
 
-        <div class="field">
-          <label class="label" for="f-notes">Relato da partida</label>
-          <textarea id="f-notes" rows="5" placeholder="O que aconteceu: mulligans, cartas que decidiram, o que entrou e saiu do side, o que o oponente jogou, sua impressão do matchup…"></textarea>
+        <details class="box" id="notes-box">
+          <summary>Relato da partida <span class="hint" id="notes-sum"></span></summary>
+          <div class="inner">
+          <textarea id="f-notes" aria-label="Relato da partida" rows="5" placeholder="O que aconteceu: mulligans, cartas que decidiram, o que entrou e saiu do side, o que o oponente jogou, sua impressão do matchup…"></textarea>
           <div class="ai-box" id="ai-box" hidden>
             <span class="hint">O Claude lê o relato e preenche os detalhes abaixo. Você confere antes de salvar.</span>
             <div><button type="button" class="ghost small" id="ai-btn">Analisar relato</button></div>
@@ -380,7 +381,8 @@ svg text{font-family:var(--f-mono);fill:var(--muted);font-size:11px}
             <div><button type="button" class="ghost small" id="am-apply">3. Aplicar resposta</button></div>
             <span class="hint" id="am-msg" role="status"></span>
           </div>
-        </div>
+          </div>
+        </details>
 
         <details class="box" id="details">
           <summary>Detalhes da partida <span class="hint" id="details-sum"></span></summary>
@@ -771,7 +773,7 @@ const listSnapshot = m => { const L = listOfOwn(m); return L ? { label: L.label,
 
 // ================= formulário =================
 const state = { pd: null, g1: null, res: null };
-let editingId = null, listTouched = false, lastDeck = "", lastListId = "";
+let editingId = null, listTouched = false, lastDeck = "", lastListId = "", lastEvent = null;
 let X = newX();
 function newX() { return { mull: "", reasons: [], cards: [], sideIn: [], sideOut: [], opp: [], imp: "" }; }
 
@@ -851,6 +853,8 @@ $("#details").addEventListener("click", e => {
   const b = e.target.closest("[data-rm]"); if (!b) return;
   const [k, i] = b.dataset.rm.split(":"); X[k].splice(+i, 1); renderTags();
 });
+function syncNotesSum() { const n = $("#f-notes").value.trim().length; $("#notes-sum").textContent = n ? "· " + n + " caracteres" : ""; }
+$("#f-notes").addEventListener("input", syncNotesSum);
 $("#x-mull").addEventListener("input", e => { X.mull = e.target.value; });
 $("#x-imp").addEventListener("input", e => { X.imp = e.target.value; });
 function addCard(impact) {
@@ -984,10 +988,12 @@ function resetForm() {
   editingId = null; listTouched = false; X = newX();
   $("#form").reset(); $("#f-date").value = today();
   if (lastDeck) $("#f-deck").value = lastDeck;
+  if (lastEvent === null && typeof D !== "undefined" && D?.matches?.length) lastEvent = ([...D.matches].sort(byDateDesc)[0].event) || "";
+  if (lastEvent) $("#f-event").value = lastEvent;
   ["seg-pd","seg-g1","seg-res"].forEach((id, i) => setSeg(id, ["pd","g1","res"][i], null));
   syncListSelect("");
   if (lastListId && [...$("#f-list").options].some(o => o.value === lastListId)) { $("#f-list").value = lastListId; listTouched = true; }
-  renderX(); $("#details").open = false; $("#ai-msg").textContent = "";
+  renderX(); $("#details").open = false; $("#notes-box").open = false; syncNotesSum(); $("#ai-msg").textContent = "";
   $("#form-title").textContent = "Nova partida"; $("#submit").textContent = "Salvar partida";
   $("#cancel-edit").hidden = true; $("#err").textContent = "";
 }
@@ -1001,7 +1007,7 @@ function startEdit(id) {
   X = { mull: m.mulligans == null ? "" : String(m.mulligans), reasons: [...(m.reasons || [])],
     cards: (m.cards || []).map(c => ({ ...c })), sideIn: (m.sideIn || []).map(c => ({ ...c })), sideOut: (m.sideOut || []).map(c => ({ ...c })),
     opp: [...(m.oppCards || [])], imp: m.impressions || "" };
-  renderX();
+  renderX(); syncNotesSum(); $("#notes-box").open = !!(m.notes || "").trim();
   $("#details").open = !!(X.cards.length || X.sideIn.length || X.sideOut.length || X.reasons.length || X.opp.length || X.imp || X.mull !== "");
   $("#form-title").textContent = "Editar partida"; $("#submit").textContent = "Salvar alterações";
   $("#cancel-edit").hidden = false; $("#err").textContent = "";
@@ -1029,7 +1035,7 @@ $("#form").addEventListener("submit", async e => {
     updatedAt: Date.now(), createdAt: old?.createdAt || Date.now()
   };
   $("#submit").disabled = true;
-  try { if (!editingId) { lastDeck = rec.deck; lastListId = rec.listId; } await put("matches", editingId || uid("m"), rec); resetForm(); }
+  try { if (!editingId) { lastDeck = rec.deck; lastListId = rec.listId; lastEvent = rec.event; } await put("matches", editingId || uid("m"), rec); resetForm(); }
   catch (err) { $("#err").textContent = err?.code === "quota_exceeded" ? "O armazenamento está cheio. Apague partidas antigas." : "Não foi possível salvar. Tente de novo em alguns segundos."; }
   finally { $("#submit").disabled = false; }
 });
