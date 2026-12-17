@@ -470,7 +470,7 @@ svg text{font-family:var(--f-mono);fill:var(--muted);font-size:11px}
         <div class="stack">
           <div class="chips"><button type="button" class="primary" id="bk-save">Baixar backup</button><button type="button" class="ghost" id="bk-share" hidden>Enviar backup (WhatsApp, Drive…)</button></div>
           <p class="hint" id="bk-last"></p>
-          <div class="field"><label class="label" for="bk-file">Restaurar de um backup</label><input type="file" id="bk-file" accept=".json,application/json"></div>
+          <div class="field"><label class="label" for="bk-file">Restaurar de um backup</label><input type="file" id="bk-file"><p class="hint">Escolha o arquivo diario-mtg-backup-….json (no Android, procure em Downloads ou em WhatsApp). Qualquer arquivo é aceito; o app confere o conteúdo.</p></div>
           <div id="bk-preview" class="preview" hidden></div>
           <p class="err" id="bk-msg" role="alert"></p>
         </div>
@@ -479,7 +479,7 @@ svg text{font-family:var(--f-mono);fill:var(--muted);font-size:11px}
         <h2>Importar CSV</h2>
         <p class="sub">Do seu outro computador ou de um amigo.</p>
         <div class="stack">
-          <div class="row2"><div class="field"><label class="label" for="imp-file">Arquivo .csv</label><input type="file" id="imp-file" accept=".csv,text/csv,text/plain"></div>
+          <div class="row2"><div class="field"><label class="label" for="imp-file">Arquivo .csv</label><input type="file" id="imp-file"></div>
             <div class="field"><label class="label" for="imp-text">Ou cole o conteúdo</label><textarea id="imp-text" rows="3" placeholder="owner,date,event,deck,…"></textarea></div></div>
           <div><button type="button" class="ghost" id="imp-read">Ler arquivo</button></div>
           <div id="imp-preview" class="preview" hidden></div>
