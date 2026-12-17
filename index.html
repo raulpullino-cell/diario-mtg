@@ -306,6 +306,7 @@ svg text{font-family:var(--f-mono);fill:var(--muted);font-size:11px}
 .preview{background:var(--bg);border-radius:8px;padding:10px 12px;font-size:.88rem}
 @media (prefers-reduced-motion:no-preference){.bar-fill,.wr .mini span{transition:width .4s ease}}
 </style>
+<link rel="stylesheet" href="contador.css">
 </head>
 <body>
 <div class="wrap">
@@ -597,6 +598,7 @@ svg text{font-family:var(--f-mono);fill:var(--muted);font-size:11px}
   </section>
 
   <!-- JOGADOR -->
+  <section id="view-count" hidden></section>
   <section id="view-player" hidden><div id="dash-player"></div></section>
 </div>
 
@@ -1590,7 +1592,7 @@ $("#m-go").addEventListener("click", async () => {
 
 // ================= abas e jogadores =================
 let curTab = "log", tabSig = "", playerDash = null, curPlayer = null;
-const STATIC_TABS = [["log", "Partidas"], ["dash", "Dashboard"], ["decks", "Decks"], ["data", "Dados"], ["help", "Ajuda"]];
+const STATIC_TABS = [["count", "Contador"], ["log", "Partidas"], ["dash", "Dashboard"], ["decks", "Decks"], ["data", "Dados"], ["help", "Ajuda"]];
 function players() {
   const m = new Map();
   D.imported.forEach(x => { if (!x.ownerKey) return; const e = m.get(x.ownerKey) || { key: x.ownerKey, name: x.owner, n: 0 }; e.n++; m.set(x.ownerKey, e); });
@@ -1606,9 +1608,11 @@ $("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-ta
 function showTab(t) {
   if (t.startsWith("p:") && !players().some(p => "p:" + p.key === t)) t = "log";
   curTab = t;
-  ["log", "dash", "decks", "data", "help", "player"].forEach(v => { $("#view-" + v).hidden = v !== (t.startsWith("p:") ? "player" : t); });
+  ["count", "log", "dash", "decks", "data", "help", "player"].forEach(v => { $("#view-" + v).hidden = v !== (t.startsWith("p:") ? "player" : t); });
   if (t.startsWith("p:")) mountPlayer(t.slice(2));
   else { try { localStorage.setItem("mtg-tab", t); } catch {} }
+  document.body.classList.toggle("in-count", t === "count");
+  if (t === "count") window.Contador?.mount(); else window.Contador?.unmount();
   tabSig = ""; renderTabs();
   if (t === "dash") meDash.render(); if (t === "decks") renderDecks(); if (t === "data") fillDataTab();
 }
@@ -1642,10 +1646,28 @@ function renderAll() {
 
 $("#view-help").addEventListener("click", e => { const a = e.target.closest("a[data-go]"); if (!a) return; e.preventDefault(); document.getElementById(a.getAttribute("href").slice(1))?.scrollIntoView({ behavior: "smooth", block: "start" }); });
 
+// ================= ponte com o contador de vida =================
+window.DiarioMTG = {
+  showTab,
+  profileName: () => D.profile.name || "",
+  // Abre "Nova partida" já preenchida com o que o contador sabe (data, evento, play/draw, G1, placar, relato).
+  prefill(o) {
+    showTab("log"); resetForm();
+    if (o.date) $("#f-date").value = o.date;
+    if (o.event) $("#f-event").value = o.event;
+    if (o.opp) $("#f-opp").value = o.opp;
+    setSeg("seg-pd", "pd", o.pd || null); setSeg("seg-g1", "g1", o.g1 || null);
+    setSeg("seg-res", "res", o.res && (!o.g1 || VALID[o.g1].includes(o.res)) ? o.res : null);
+    if (o.notes) { $("#f-notes").value = o.notes; $("#notes-box").open = true; syncNotesSum(); }
+    window.scrollTo(0, 0);
+    setTimeout(() => { try { (o.opp ? $("#f-deck") : $("#f-opp")).focus({ preventScroll: true }); } catch {} }, 50);
+  }
+};
+
 // ================= início =================
 $("#f-date").value = today();
-let startTab = location.hash === "#dashboard" ? "dash" : "log";
-try { if (!location.hash) { const t = localStorage.getItem("mtg-tab"); if (["log", "dash", "decks", "data", "help"].includes(t)) startTab = t; } } catch {}
+let startTab = location.hash === "#dashboard" ? "dash" : location.hash === "#contador" ? "count" : "log";
+try { if (!location.hash) { const t = localStorage.getItem("mtg-tab"); if (["count", "log", "dash", "decks", "data", "help"].includes(t)) startTab = t; } } catch {}
 indexLists(); resetForm(); showTab(startTab);
 init();
 
@@ -1676,6 +1698,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 }
 })();
 </script>
+<script src="contador.js"></script>
 </body>
 </html>
 

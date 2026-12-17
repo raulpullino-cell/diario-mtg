@@ -1,9 +1,9 @@
 // Diário de Partidas MTG: guarda o app para funcionar sem internet.
 // Ao publicar uma versão nova, mude VERSION para o app oferecer a atualização.
-const VERSION = "2026-12-17-3";
+const VERSION = "2026-12-17-4";
 const CACHE = "diario-mtg-" + VERSION;
 const FILES = [
-  "./", "./index.html", "./manifest.webmanifest",
+  "./", "./index.html", "./contador.js", "./contador.css", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png",
    "./fonts/BricolageGrotesque-600-latin-ext.woff2",  "./fonts/BricolageGrotesque-600-latin.woff2",  "./fonts/IBMPlexMono-400-latin-ext.woff2",  "./fonts/IBMPlexMono-400-latin.woff2",  "./fonts/IBMPlexMono-500-latin-ext.woff2",  "./fonts/IBMPlexMono-500-latin.woff2",  "./fonts/IBMPlexSans-400-latin-ext.woff2",  "./fonts/IBMPlexSans-400-latin.woff2",
 ];
