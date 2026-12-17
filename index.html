@@ -306,6 +306,7 @@ svg text{font-family:var(--f-mono);fill:var(--muted);font-size:11px}
 .preview{background:var(--bg);border-radius:8px;padding:10px 12px;font-size:.88rem}
 @media (prefers-reduced-motion:no-preference){.bar-fill,.wr .mini span{transition:width .4s ease}}
 </style>
+<link rel="stylesheet" href="contador.css">
 </head>
 <body>
 <div class="wrap">
@@ -316,6 +317,7 @@ svg text{font-family:var(--f-mono);fill:var(--muted);font-size:11px}
       <p>Magic: The Gathering · MD3, listas, cartas e matchups</p>
     </div>
     <div class="head-r">
+      <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="tabs"><span id="menu-cur"></span><b aria-hidden="true">⋮</b><span class="sr">Menu</span></button>
       <div class="tabs" role="tablist" id="tabs"></div>
       <span class="status" id="status">Conectando…</span>
     </div>
@@ -464,6 +466,21 @@ svg text{font-family:var(--f-mono);fill:var(--muted);font-size:11px}
         <p class="sub" id="inst-sub">Instalado, o diário abre como um app, sem barra do navegador, e funciona sem internet.</p>
         <div class="stack"><div><button type="button" class="primary" id="inst-btn" hidden>Instalar o app</button></div><p class="hint" id="inst-hint"></p></div>
       </div>
+      <div class="panel full" id="sy-panel">
+        <h2>Conta e sincronização <span class="hint">(opcional)</span></h2>
+        <p class="sub">Entre com sua conta Google para guardar uma cópia na nuvem e ver o mesmo histórico no celular e no PC. Sem conta, tudo continua funcionando só neste aparelho.</p>
+        <div class="stack">
+          <p class="hint" id="sy-off" hidden>A sincronização ainda não foi ativada neste app (falta configurar o Firebase; veja SYNC.md no repositório).</p>
+          <div id="sy-out" hidden><button type="button" class="primary" id="sy-login">Entrar com Google</button></div>
+          <div id="sy-in" hidden class="stack">
+            <div>Conectado como <strong id="sy-user"></strong></div>
+            <div class="chips"><button type="button" class="primary" id="sy-now">Sincronizar agora</button><button type="button" class="ghost" id="sy-logout">Sair</button><button type="button" class="ghost" id="sy-erase">Apagar minha conta e dados da nuvem</button></div>
+          </div>
+          <p class="hint" id="sy-msg" role="status"></p>
+          <p class="hint"><strong>Privacidade:</strong> a nuvem (Google Firebase) guarda só suas partidas, listas, históricos de amigos e seu nome, ligados ao seu login; só você lê. Não há anúncios nem venda de dados. A análise do relato com o Claude continua separada. Para sair de vez: “Apagar minha conta e dados da nuvem” (os dados deste aparelho ficam) ou baixe o backup abaixo.</p>
+          <p class="hint">Se a mesma partida for editada em dois aparelhos antes de sincronizar, vale a edição mais recente.</p>
+        </div>
+      </div>
       <div class="panel full" id="bk-panel">
         <h2>Backup completo</h2>
         <p class="sub">Um arquivo .json com tudo: partidas, listas (mesmo sem partidas), históricos de amigos e seu nome. Use para guardar uma cópia ou levar tudo para outro aparelho.</p>
@@ -575,11 +592,11 @@ svg text{font-family:var(--f-mono);fill:var(--muted);font-size:11px}
     <div class="panel" id="h-dados">
       <h2>7. Seus dados e padronização</h2>
       <ul>
-        <li><strong>Onde ficam:</strong> no próprio aparelho, sem internet e sem conta. Cada aparelho (PC, celular) tem o seu histórico. Desinstalar o app ou limpar os dados do navegador apaga tudo, então faça o <strong>backup completo</strong> na aba Dados de vez em quando.</li>
+        <li><strong>Onde ficam:</strong> no próprio aparelho, sem internet e sem conta. Cada aparelho (PC, celular) tem o seu histórico, a não ser que você entre com o Google na aba Dados para sincronizar (opcional). Desinstalar o app ou limpar os dados do navegador apaga tudo, então faça o <strong>backup completo</strong> na aba Dados de vez em quando.</li>
         <li><strong>Passar tudo para outro aparelho:</strong> na aba Dados, “Baixar backup” (ou “Enviar backup” pelo WhatsApp/Drive) e, no outro aparelho, “Restaurar de um backup”. Juntar mantém o que já existe lá; substituir troca tudo.</li>
         <li><strong>Sem internet:</strong> registrar, editar, dashboard, decks, exportar e importar funcionam offline. Só a análise do relato com a chave de API precisa de internet; o copiar e colar funciona quando você voltar a ter sinal.</li>
         <li><strong>Padronizar nomes:</strong> na aba Dados, troque um nome por outro em todas as partidas (por exemplo “Burn” por “Mono-Red Aggro”).</li>
-        <li><strong>Privacidade:</strong> o histórico não vai para ninguém sem você exportar. A análise com o Claude envia só o texto do relato e os nomes das cartas da lista.</li>
+        <li><strong>Privacidade:</strong> o histórico não vai para ninguém sem você exportar ou entrar com a conta Google (aí uma cópia fica na sua conta na nuvem, que você pode apagar na aba Dados). A análise com o Claude envia só o texto do relato e os nomes das cartas da lista.</li>
       </ul>
     </div>
     <div class="panel" id="h-duvidas">
@@ -597,9 +614,11 @@ svg text{font-family:var(--f-mono);fill:var(--muted);font-size:11px}
   </section>
 
   <!-- JOGADOR -->
+  <section id="view-count" hidden></section>
   <section id="view-player" hidden><div id="dash-player"></div></section>
 </div>
 
+<script src="firebase-config.js"></script>
 <script>
 (() => {
 "use strict";
@@ -629,19 +648,29 @@ function lsLoad() {
   try { const o = JSON.parse(localStorage.getItem(LSK) || "null"); if (o) return Object.assign(D, o); } catch {}
   try { D.matches = JSON.parse(localStorage.getItem(LSK1) || "[]"); } catch {}
 }
+// Carimba cada alteração local (para a sincronização opcional saber o que mudou). Funciona mesmo sem login.
+function syncMark(col, id, del) {
+  try {
+    const s = JSON.parse(localStorage.getItem("mtg-sync-v1") || "{}"); s.meta = s.meta || {}; s.tomb = s.tomb || {};
+    const k = col + "|" + id, now = Date.now();
+    if (del) { delete s.meta[k]; s.tomb[k] = now; } else { s.meta[k] = now; delete s.tomb[k]; }
+    localStorage.setItem("mtg-sync-v1", JSON.stringify(s));
+  } catch {}
+  window.dispatchEvent(new Event("mtg-changed"));
+}
 function lsSave() { try { localStorage.setItem(LSK, JSON.stringify(D)); } catch {} }
 
 async function put(col, id, rec) {
   rec = clean(rec);
   if (mode === "db") { await db.doc(col + "/" + id).set(rec); return; }
-  if (col === "meta") { D.profile = { name: rec.name || "" }; lsSave(); return; }
+  if (col === "meta") { D.profile = { name: rec.name || "" }; lsSave(); syncMark(col, id); return; }
   const i = D[col].findIndex(x => x.id === id), o = { id, ...rec };
   if (i >= 0) D[col][i] = o; else D[col].push(o);
-  lsSave(); renderAll();
+  lsSave(); syncMark(col, id); renderAll();
 }
 async function del(col, id) {
   if (mode === "db") { await db.doc(col + "/" + id).delete(); return; }
-  D[col] = D[col].filter(x => x.id !== id); lsSave(); renderAll();
+  D[col] = D[col].filter(x => x.id !== id); lsSave(); syncMark(col, id, true); renderAll();
 }
 async function putMany(col, items, label) {
   let done = 0;
@@ -1590,7 +1619,7 @@ $("#m-go").addEventListener("click", async () => {
 
 // ================= abas e jogadores =================
 let curTab = "log", tabSig = "", playerDash = null, curPlayer = null;
-const STATIC_TABS = [["log", "Partidas"], ["dash", "Dashboard"], ["decks", "Decks"], ["data", "Dados"], ["help", "Ajuda"]];
+const STATIC_TABS = [["count", "Contador"], ["log", "Partidas"], ["dash", "Dashboard"], ["decks", "Decks"], ["data", "Dados"], ["help", "Ajuda"]];
 function players() {
   const m = new Map();
   D.imported.forEach(x => { if (!x.ownerKey) return; const e = m.get(x.ownerKey) || { key: x.ownerKey, name: x.owner, n: 0 }; e.n++; m.set(x.ownerKey, e); });
@@ -1602,14 +1631,20 @@ function renderTabs() {
   $("#tabs").innerHTML = STATIC_TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${curTab === k}">${l}</button>`).join("") +
     ps.map(p => `<button role="tab" class="pl" data-tab="p:${esc(p.key)}" aria-selected="${curTab === "p:" + p.key}">${esc(p.name)}</button>`).join("");
 }
-$("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) showTab(b.dataset.tab); });
+$("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) { showTab(b.dataset.tab); setMenu(false); } });
+function setMenu(open) { $(".head-r").classList.toggle("open", open); $("#menu-btn").setAttribute("aria-expanded", String(open)); }
+$("#menu-btn").addEventListener("click", () => setMenu(!$(".head-r").classList.contains("open")));
+document.addEventListener("click", e => { if (!e.target.closest(".head-r")) setMenu(false); });
 function showTab(t) {
   if (t.startsWith("p:") && !players().some(p => "p:" + p.key === t)) t = "log";
   curTab = t;
-  ["log", "dash", "decks", "data", "help", "player"].forEach(v => { $("#view-" + v).hidden = v !== (t.startsWith("p:") ? "player" : t); });
+  ["count", "log", "dash", "decks", "data", "help", "player"].forEach(v => { $("#view-" + v).hidden = v !== (t.startsWith("p:") ? "player" : t); });
   if (t.startsWith("p:")) mountPlayer(t.slice(2));
   else { try { localStorage.setItem("mtg-tab", t); } catch {} }
+  document.body.classList.toggle("in-count", t === "count");
+  if (t === "count") window.Contador?.mount(); else window.Contador?.unmount();
   tabSig = ""; renderTabs();
+  { const cur = $("#tabs [aria-selected=true]"); $("#menu-cur").textContent = cur ? cur.textContent.replace(/^\s*/, "") : ""; }
   if (t === "dash") meDash.render(); if (t === "decks") renderDecks(); if (t === "data") fillDataTab();
 }
 function mountPlayer(key) {
@@ -1642,12 +1677,72 @@ function renderAll() {
 
 $("#view-help").addEventListener("click", e => { const a = e.target.closest("a[data-go]"); if (!a) return; e.preventDefault(); document.getElementById(a.getAttribute("href").slice(1))?.scrollIntoView({ behavior: "smooth", block: "start" }); });
 
+// ================= ponte com o contador de vida =================
+window.DiarioMTG = {
+  showTab,
+  data: () => D,
+  hasData: () => D.matches.length + D.lists.length + D.imported.length > 0,
+  // Aplica mudanças vindas da nuvem sem carimbar como edição local.
+  applyRemote(list) {
+    for (const c of list) {
+      if (c.col === "meta") { if (!c.del) D.profile = { name: c.rec?.name || "" }; continue; }
+      if (!D[c.col]) continue;
+      D[c.col] = D[c.col].filter(x => x.id !== c.id);
+      if (!c.del) D[c.col].push({ ...c.rec, id: c.id });
+    }
+    lsSave(); renderAll();
+  },
+  clearLocal() { D.matches = []; D.lists = []; D.imported = []; D.profile = { name: "" }; lsSave(); renderAll(); },
+  profileName: () => D.profile.name || "",
+  // Abre "Nova partida" já preenchida com o que o contador sabe (data, evento, play/draw, G1, placar, relato).
+  prefill(o) {
+    showTab("log"); resetForm();
+    if (o.date) $("#f-date").value = o.date;
+    if (o.event) $("#f-event").value = o.event;
+    if (o.opp) $("#f-opp").value = o.opp;
+    setSeg("seg-pd", "pd", o.pd || null); setSeg("seg-g1", "g1", o.g1 || null);
+    setSeg("seg-res", "res", o.res && (!o.g1 || VALID[o.g1].includes(o.res)) ? o.res : null);
+    if (o.notes) { $("#f-notes").value = o.notes; $("#notes-box").open = true; syncNotesSum(); }
+    window.scrollTo(0, 0);
+    setTimeout(() => { try { (o.opp ? $("#f-deck") : $("#f-opp")).focus({ preventScroll: true }); } catch {} }, 50);
+  }
+};
+
 // ================= início =================
 $("#f-date").value = today();
-let startTab = location.hash === "#dashboard" ? "dash" : "log";
-try { if (!location.hash) { const t = localStorage.getItem("mtg-tab"); if (["log", "dash", "decks", "data", "help"].includes(t)) startTab = t; } } catch {}
+let startTab = location.hash === "#dashboard" ? "dash" : location.hash === "#contador" ? "count" : "log";
+try { if (!location.hash) { const t = localStorage.getItem("mtg-tab"); if (["count", "log", "dash", "decks", "data", "help"].includes(t)) startTab = t; } } catch {}
 indexLists(); resetForm(); showTab(startTab);
 init();
+
+
+// ================= conta e sincronização (opcional, carregada só se configurada) =================
+(function () {
+  const $s = id => document.getElementById(id), cfg = window.MTG_FIREBASE;
+  if (!cfg) { $s("sy-off").hidden = false; return; }
+  let S = null;
+  const say = t => { $s("sy-msg").textContent = t || ""; };
+  const view = (u) => { $s("sy-out").hidden = !!u; $s("sy-in").hidden = !u; if (u) $s("sy-user").textContent = u.email || u.name || "conta Google"; };
+  const onSt = o => {
+    if (o.state === "in") view(o.user); else if (o.state === "out") { view(null); say(o.erased ? "Conta e dados da nuvem apagados. Os dados deste aparelho continuam aqui." : ""); }
+    else if (o.state === "syncing") say("Sincronizando…");
+    else if (o.state === "offline") say("Sem internet: sincroniza quando voltar.");
+    else if (o.state === "ok") { say(`Sincronizado às ${new Date(o.at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}. ${o.down} recebidas, ${o.up} enviadas${o.conflicts ? `, ${o.conflicts} conflito(s) resolvido(s) (vale a edição mais recente)` : ""}.`); setStatus("Sincronizado"); }
+    else if (o.state === "error") say("Não consegui sincronizar agora (" + o.error + "). Seus dados no aparelho estão a salvo.");
+  };
+  async function load() {
+    if (S) return S;
+    S = await import("./sync.js"); S.onStatus(onSt); await S.start(window.DiarioMTG); return S;
+  }
+  const guard = async f => { try { say(""); await f(); } catch (e) { const c = e?.code || e?.message || ""; say(c.includes("popup-closed") || c.includes("cancelled") ? "Login cancelado." : "Não deu certo (" + c + "). Confira a internet e tente de novo."); } };
+  $s("sy-login").addEventListener("click", () => guard(async () => { if (!navigator.onLine) { say("Preciso de internet para entrar."); return; } const m = await load(); await m.login(); }));
+  $s("sy-now").addEventListener("click", () => guard(async () => { const m = await load(); await m.syncNow(); }));
+  $s("sy-logout").addEventListener("click", () => guard(async () => { const m = await load(); await m.logout(); }));
+  const er = $s("sy-erase");
+  er.addEventListener("click", () => armDelete(er, () => guard(async () => { const m = await load(); await m.eraseAccount(); er.disabled = false; })));
+  // já havia login neste aparelho: reconecta em segundo plano
+  try { if (JSON.parse(localStorage.getItem("mtg-sync-v1") || "{}").uid) { $s("sy-out").hidden = true; setTimeout(() => { if (navigator.onLine) guard(load); else view({ email: "(sem internet)" }); }, 1500); } else $s("sy-out").hidden = false; } catch { $s("sy-out").hidden = false; }
+})();
 
 // ================= app instalável (PWA) =================
 const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -1676,6 +1771,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 }
 })();
 </script>
+<script src="contador.js"></script>
 </body>
 </html>
 
