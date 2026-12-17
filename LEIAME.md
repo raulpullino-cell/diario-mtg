@@ -19,6 +19,6 @@ O modo offline e o "Instalar" só funcionam servidos por https (GitHub Pages, Ne
 
 ## Contador de vida (17/12/2026)
 Aba "Contador" (também atalho `#contador`). Arquivos próprios: `contador.js` e `contador.css`, carregados pelo `index.html`; **o `index.html` do app agora tem 6 edições à mão** (aba, seção, ponte `window.DiarioMTG`, links), então rodar o `build.py` apaga o contador: refazer as edições ou editar o index direto.
-- Duelo MD3: vida, veneno, desfazer, dados, histórico; "Fim" registra cada game e, ao fechar a partida, abre o formulário do diário preenchido (data, evento, deck do oponente, play/draw, G1, placar e relato).
+- Duelo MD3: vida, veneno, desfazer, dados, histórico; "Fim" registra cada game e, ao fechar a partida, abre o formulário do diário preenchido (data, evento, deck do oponente, play/draw, G1 e placar; o relato fica vazio de propósito).
 - Mesa de 2 a 6: vida, veneno, dano de comandante, eliminação; resultado fica só no histórico do contador (o diário é 1 contra 1).
 - Estado em localStorage (`mtg-contador-v1`, `mtg-contador-hist-v1`). Tela ligada via Wake Lock.
