@@ -63,3 +63,15 @@ body.in-count header,body.in-count #upd{display:none}
 .ct-toast{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);background:#F2F4F9;color:#111;border-radius:999px;padding:8px 16px;z-index:20;font-size:.9rem;max-width:90%;text-align:center}
 
 .ct-tile .badges span{max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* menu do cabeçalho: no celular vira botão ⋮ que abre e fecha a lista de abas */
+.menu-btn{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:700px){
+  .head-r{position:relative;align-items:flex-start}
+  .menu-btn{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line,#C9CEDA);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 8px 6px 16px;font:inherit;font-weight:600;cursor:pointer}
+  .menu-btn b{font-size:1.4rem;line-height:1;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--sunk)}
+  .tabs{display:none;position:absolute;top:36px;left:0;margin-top:6px;z-index:20;flex-direction:column;border-radius:16px;padding:6px;min-width:200px;overflow:visible;box-shadow:0 8px 24px rgb(0 0 0 / .25);background:var(--surface);border:1px solid var(--line,#C9CEDA)}
+  .head-r.open .tabs{display:flex}
+  .tabs button{text-align:left;border-radius:10px}
+}
