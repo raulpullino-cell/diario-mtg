@@ -163,8 +163,8 @@ function detail(i) {
       <div><label class="l">Nome</label><input id="d-nm" value="${esc(p.name)}" maxlength="24"></div>
       <div><label class="l">Vida exata</label><div class="ct-stepper"><input id="d-life" type="number" inputmode="numeric" value="${p.life}" style="max-width:120px"><button class="ghost2" data-a="setlife" style="width:auto;padding:0 16px">Definir</button></div></div>
       <div class="ct-stepper"><span>☠ Veneno <span class="muted">(10 elimina)</span></span><span class="ct-stepper"><button data-p="-1">−</button><span class="v">${p.poison}</span><button data-p="1">+</button></span></div>
-      ${others.map(([q, j]) => `<div class="ct-stepper"><span>⚔ Comandante de ${esc(q.name)} <span class="muted">(21 elimina)</span></span><span class="ct-stepper"><button data-c="${j}:-1">−</button><span class="v">${p.cmd[j] || 0}</span><button data-c="${j}:1">+</button></span></div>`).join("")}
-      <div class="hrow"><span>Dano de comandante também tira vida</span><button class="ghost2" data-a="cmdloss">${S.cmdLoss ? "Sim" : "Não"}</button></div>
+      ${S.mode === "duel" ? "" : others.map(([q, j]) => `<div class="ct-stepper"><span>⚔ Comandante de ${esc(q.name)} <span class="muted">(21 elimina)</span></span><span class="ct-stepper"><button data-c="${j}:-1">−</button><span class="v">${p.cmd[j] || 0}</span><button data-c="${j}:1">+</button></span></div>`).join("")}
+      ${S.mode === "duel" ? "" : `<div class="hrow"><span>Dano de comandante também tira vida</span><button class="ghost2" data-a="cmdloss">${S.cmdLoss ? "Sim" : "Não"}</button></div>`}
       <div class="hrow"><span>Virar este jogador de cabeça para baixo</span><button class="ghost2" data-a="rot">Girar</button></div>
       ${S.mode === "duel" ? "" : `<div class="hrow"><span>Quem começa</span><button class="ghost2" data-a="starter">${S.starter === i ? "É este ▶" : "Escolher este"}</button></div>`}
       <button class="big" data-x>Pronto</button>`;
@@ -257,8 +257,7 @@ function recordGame(w) {
 function matchSummary() {
   const ww = wins(), my = ww[0], op = ww[1], res = `${my}-${op}`, g1 = S.games[0]?.winner;
   const pd = S.games[0] ? (S.games[0].starter === 0 ? "play" : "draw") : null;
-  const notes = S.games.map((g, i) => `G${i + 1}: ${g.winner == null ? "empate" : g.winner === 0 ? "ganhei" : "perdi"}, ${g.starter === 0 ? "na play" : "na draw"}, vida final ${g.final[0]} × ${g.final[1]}${g.poison[0] || g.poison[1] ? ` (veneno ${g.poison[0]} × ${g.poison[1]})` : ""}, ${fmtT(g.dur)}`).join("\n");
-  return { id: "c" + Date.now().toString(36), date: S.date, mode: "duel", names: S.players.map(p => p.name), res, g1: g1 === 0 ? "W" : g1 === 1 ? "L" : null, pd, oppDeck: S.oppDeck, event: S.event, notes: "Contador de vida:\n" + notes, registered: false };
+  return { id: "c" + Date.now().toString(36), date: S.date, mode: "duel", names: S.players.map(p => p.name), res, g1: g1 === 0 ? "W" : g1 === 1 ? "L" : null, pd, oppDeck: S.oppDeck, event: S.event, notes: "", registered: false };
 }
 const VALID = ["2-0", "2-1", "1-1", "1-2", "0-2"];
 function finishMatch() {

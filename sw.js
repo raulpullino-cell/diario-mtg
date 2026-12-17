@@ -1,6 +1,6 @@
 // Diário de Partidas MTG: guarda o app para funcionar sem internet.
 // Ao publicar uma versão nova, mude VERSION para o app oferecer a atualização.
-const VERSION = "2026-12-17-4";
+const VERSION = "2026-12-17-5";
 const CACHE = "diario-mtg-" + VERSION;
 const FILES = [
   "./", "./index.html", "./contador.js", "./contador.css", "./manifest.webmanifest",
