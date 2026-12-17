@@ -317,6 +317,7 @@ svg text{font-family:var(--f-mono);fill:var(--muted);font-size:11px}
       <p>Magic: The Gathering · MD3, listas, cartas e matchups</p>
     </div>
     <div class="head-r">
+      <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="tabs"><span id="menu-cur"></span><b aria-hidden="true">⋮</b><span class="sr">Menu</span></button>
       <div class="tabs" role="tablist" id="tabs"></div>
       <span class="status" id="status">Conectando…</span>
     </div>
@@ -1604,7 +1605,10 @@ function renderTabs() {
   $("#tabs").innerHTML = STATIC_TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${curTab === k}">${l}</button>`).join("") +
     ps.map(p => `<button role="tab" class="pl" data-tab="p:${esc(p.key)}" aria-selected="${curTab === "p:" + p.key}">${esc(p.name)}</button>`).join("");
 }
-$("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) showTab(b.dataset.tab); });
+$("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) { showTab(b.dataset.tab); setMenu(false); } });
+function setMenu(open) { $(".head-r").classList.toggle("open", open); $("#menu-btn").setAttribute("aria-expanded", String(open)); }
+$("#menu-btn").addEventListener("click", () => setMenu(!$(".head-r").classList.contains("open")));
+document.addEventListener("click", e => { if (!e.target.closest(".head-r")) setMenu(false); });
 function showTab(t) {
   if (t.startsWith("p:") && !players().some(p => "p:" + p.key === t)) t = "log";
   curTab = t;
@@ -1614,6 +1618,7 @@ function showTab(t) {
   document.body.classList.toggle("in-count", t === "count");
   if (t === "count") window.Contador?.mount(); else window.Contador?.unmount();
   tabSig = ""; renderTabs();
+  { const cur = $("#tabs [aria-selected=true]"); $("#menu-cur").textContent = cur ? cur.textContent.replace(/^\s*/, "") : ""; }
   if (t === "dash") meDash.render(); if (t === "decks") renderDecks(); if (t === "data") fillDataTab();
 }
 function mountPlayer(key) {
